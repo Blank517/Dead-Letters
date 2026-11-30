@@ -1,13 +1,18 @@
 package uk.co.extraspecialstudio.loot;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.neoforged.fml.ModList;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.UUID;
 
 /**
@@ -19,7 +24,46 @@ public final class LootrInventorySupport {
     private static final String LOOTR_INVENTORY = "noobanidus.mods.lootr.common.data.LootrInventory";
     private static final String ILOOTR_INVENTORY = "noobanidus.mods.lootr.common.api.data.inventory.ILootrInventory";
 
+    /** Written by Lootr Liaison on container finalize; preferred loot-table source for filters. */
+    public static final String LIAISON_LOOT_TABLE_KEY = "lootr_liaison:loot_table";
+
     private LootrInventorySupport() {
+    }
+
+    @Nullable
+    public static ResourceLocation readLiaisonLootTableStamp(BlockEntity be) {
+        CompoundTag tag = be.getPersistentData();
+        if (!tag.contains(LIAISON_LOOT_TABLE_KEY)) {
+            return null;
+        }
+        return ResourceLocation.tryParse(tag.getString(LIAISON_LOOT_TABLE_KEY));
+    }
+
+    @Nullable
+    public static ResourceLocation reflectLootTable(Container container) {
+        if (container == null) {
+            return null;
+        }
+        for (String methodName : new String[] {"getLootTable", "getTable", "getLootTableId"}) {
+            try {
+                Method m = container.getClass().getMethod(methodName);
+                Object result = m.invoke(container);
+                if (result instanceof ResourceLocation rl) {
+                    return rl;
+                }
+                if (result instanceof ResourceKey<?> key) {
+                    return key.location();
+                }
+                if (result != null) {
+                    ResourceLocation parsed = ResourceLocation.tryParse(result.toString());
+                    if (parsed != null) {
+                        return parsed;
+                    }
+                }
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        return null;
     }
 
     public static boolean isLootrModLoaded() {
@@ -86,6 +130,56 @@ public final class LootrInventorySupport {
             return dim + "|b:" + fromCompound.getX() + "," + fromCompound.getY() + "," + fromCompound.getZ();
         }
         return dim + "|c:" + System.identityHashCode(container);
+    }
+
+    @Nullable
+    public static BlockPos resolveLootrBlockPos(Container container) {
+        if (!isLootrSpecialChestInventory(container)) {
+            return null;
+        }
+        try {
+            Object info = container.getClass().getMethod("getInfo").invoke(container);
+            if (info != null) {
+                Object posObj = info.getClass().getMethod("getInfoPos").invoke(info);
+                if (posObj instanceof BlockPos pos) {
+                    return pos;
+                }
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+        try {
+            Object posObj = container.getClass().getMethod("getPos").invoke(container);
+            if (posObj instanceof BlockPos pos) {
+                return pos;
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+        return null;
+    }
+
+    /**
+     * Lootr inventory loot table via {@code ILootrInfo#getInfoLootTable} (no compile dep).
+     * Prefer {@link #readLiaisonLootTableStamp} when present.
+     */
+    @Nullable
+    public static ResourceLocation resolveLootrLootTable(Container container) {
+        if (!isLootrSpecialChestInventory(container)) {
+            return null;
+        }
+        try {
+            Object info = container.getClass().getMethod("getInfo").invoke(container);
+            if (info != null) {
+                Object lootTableObj = info.getClass().getMethod("getInfoLootTable").invoke(info);
+                if (lootTableObj instanceof ResourceKey<?> key) {
+                    return key.location();
+                }
+                if (lootTableObj instanceof ResourceLocation rl) {
+                    return rl;
+                }
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+        return null;
     }
 
     private static BlockPos firstBlockPosInCompoundContainer(Container container) {

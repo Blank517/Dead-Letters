@@ -10,10 +10,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import uk.co.extraspecialstudio.Config;
 import uk.co.extraspecialstudio.Dead_letters;
-import uk.co.extraspecialstudio.network.StoryRegistrySync;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -49,8 +47,8 @@ public final class StoryReloadListener extends SimpleJsonResourceReloadListener 
         StoryRegistry.replace(new StoryRegistrySnapshot(mergedStories, mergedNotes));
         Dead_letters.LOGGER.info("Dead Letters registry ready: {} stories, {} notes", mergedStories.size(), mergedNotes.size());
         // Dedicated-server clients need the same registry for names / reader / scrapbook.
-        if (ServerLifecycleHooks.getCurrentServer() != null) {
-            StoryRegistrySync.sendToAll();
+        if (net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null) {
+            uk.co.extraspecialstudio.network.StoryRegistrySync.sendToAll();
         }
     }
 
@@ -208,7 +206,8 @@ public final class StoryReloadListener extends SimpleJsonResourceReloadListener 
         Integer textureSlot = json.has("texture_slot") ? json.get("texture_slot").getAsInt() : null;
         String pageTexture = json.has("page_texture") ? json.get("page_texture").getAsString() : null;
         Boolean pageTextureLined = json.has("page_texture_lined") ? json.get("page_texture_lined").getAsBoolean() : null;
-        return new StoryDefinition(id, name, maxOrder, weight, textureSlot, pageTexture, pageTextureLined, source);
+        PlacementFilters filters = PlacementFilters.parseStory(json);
+        return new StoryDefinition(id, name, maxOrder, weight, textureSlot, pageTexture, pageTextureLined, source, filters);
     }
 
     private NoteDefinition parseNoteDefinition(JsonObject json, String source) {
@@ -223,7 +222,8 @@ public final class StoryReloadListener extends SimpleJsonResourceReloadListener 
         String title = json.get("title").getAsString();
         int weight = json.has("weight") ? json.get("weight").getAsInt() : 1;
         List<String> body = jsonArrayToStringList(json.getAsJsonArray("body"));
-        return new NoteDefinition(id, storyId, order, title, body, weight, source);
+        PlacementFilters filters = PlacementFilters.parseNoteOverrides(json);
+        return new NoteDefinition(id, storyId, order, title, body, weight, source, filters);
     }
 
     private NoteDefinition parseTxtPart(String storyId, int order, Path partFile) {
@@ -276,8 +276,9 @@ public final class StoryReloadListener extends SimpleJsonResourceReloadListener 
                         "Custom part {} JSON order {} does not match filename part_{}; using filename order",
                         partFile, json.get("order").getAsInt(), order);
             }
-            // Continuity is keyed by filename part_N — always trust the path over JSON order.
-            return new NoteDefinition(noteId, storyId, order, title, body, weight, "config:" + partFile);
+            PlacementFilters filters = PlacementFilters.parseNoteOverrides(json);
+            // Continuity is keyed by filename part_N ? always trust the path over JSON order.
+            return new NoteDefinition(noteId, storyId, order, title, body, weight, "config:" + partFile, filters);
         } catch (IOException exception) {
             Dead_letters.LOGGER.error("Failed parsing json part {}", partFile, exception);
             return null;

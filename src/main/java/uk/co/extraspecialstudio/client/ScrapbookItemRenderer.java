@@ -4,6 +4,7 @@ import mod.azure.azurelib.common.render.item.AzItemRenderer;
 import mod.azure.azurelib.common.render.item.AzItemRendererConfig;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
 import uk.co.extraspecialstudio.Dead_letters;
 
 public final class ScrapbookItemRenderer extends AzItemRenderer {
@@ -15,6 +16,7 @@ public final class ScrapbookItemRenderer extends AzItemRenderer {
                 SCRAPBOOK_TEXTURE
         ).setAnimatorProvider(ScrapbookItemAnimator::new)
                 .setRenderType(RenderType.entityCutoutNoCull(SCRAPBOOK_TEXTURE))
+                .disableAnimationInContexts(ItemDisplayContext.GUI)
                 .build());
     }
 }

@@ -59,13 +59,21 @@ public final class ScrapbookAnimationController {
         if (stack.get(AzureLib.AZ_ID.get()) == null) {
             stack.set(AzureLib.AZ_ID.get(), UUID.randomUUID());
         }
-        AzCommand.create(ScrapbookItemAnimator.CONTROLLER, animation, AzPlayBehaviors.HOLD_ON_LAST_FRAME).sendForItem(player, stack);
+        AzCommand cmd = AzCommand.compose(
+                AzCommand.controllerBuilder().cancel(ScrapbookItemAnimator.CONTROLLER).build(),
+                AzCommand.create(ScrapbookItemAnimator.CONTROLLER, animation, AzPlayBehaviors.HOLD_ON_LAST_FRAME)
+        );
+        cmd.sendForItem(player, stack);
     }
 
     private static void playBlockEntity(BlockEntity blockEntity, String animation) {
         if (!(blockEntity instanceof PlacedScrapbookBlockEntity)) {
             return;
         }
-        AzCommand.create(ScrapbookItemAnimator.CONTROLLER, animation, AzPlayBehaviors.HOLD_ON_LAST_FRAME).sendForBlockEntity(blockEntity);
+        AzCommand cmd = AzCommand.compose(
+                AzCommand.controllerBuilder().cancel(ScrapbookItemAnimator.CONTROLLER).build(),
+                AzCommand.create(ScrapbookItemAnimator.CONTROLLER, animation, AzPlayBehaviors.HOLD_ON_LAST_FRAME)
+        );
+        cmd.sendForBlockEntity(blockEntity);
     }
 }

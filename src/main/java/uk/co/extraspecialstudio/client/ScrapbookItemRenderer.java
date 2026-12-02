@@ -43,14 +43,13 @@ public final class ScrapbookItemRenderer extends AzItemRenderer {
                             if (openProgress > 0.001F || Math.abs(bookPosX) > 0.001F) {
                                 var pose = context.poseStack();
                                 pose.pushPose();
-                                float cx = -0.62F / 16.0F;
                                 float cy = 2.0F / 16.0F;
-                                float scale = 1.0F - 0.25F * unfoldProgress;
-                                pose.translate(cx, cy, 0.0F);
+                                float scale = 1.0F - 0.24F * unfoldProgress;
+                                pose.translate(0.0F, cy, 0.0F);
                                 pose.scale(scale, scale, scale);
-                                pose.translate(-cx, -cy, 0.0F);
+                                pose.translate(0.0F, -cy, 0.0F);
                                 float dyPx = openProgress * (2.75F * (1.0F - unfoldProgress) - 0.75F * unfoldProgress);
-                                pose.translate((bookPosX - 4.57F * openProgress) / 16.0F, -dyPx / 16.0F, 0.0F);
+                                pose.translate(-0.62F * openProgress / 16.0F, -dyPx / 16.0F, 0.0F);
                                 super.renderRecursively(context, bone, isReRender);
                                 pose.popPose();
                                 return;

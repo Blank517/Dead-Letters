@@ -1,5 +1,6 @@
 package uk.co.extraspecialstudio.client;
 
+import mod.azure.azurelib.AzureLib;
 import mod.azure.azurelib.common.animation.dispatch.command.AzCommand;
 import mod.azure.azurelib.common.animation.play_behavior.AzPlayBehaviors;
 import net.minecraft.world.entity.player.Player;
@@ -7,6 +8,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import uk.co.extraspecialstudio.block.PlacedScrapbookBlockEntity;
 import uk.co.extraspecialstudio.item.ScrapbookItem;
+
+import java.util.UUID;
 
 public final class ScrapbookAnimationController {
     public static final String OPEN = "scrapbook.open";
@@ -52,6 +55,9 @@ public final class ScrapbookAnimationController {
     private static void playItem(Player player, ItemStack stack, String animation) {
         if (player == null || stack == null || stack.isEmpty() || !(stack.getItem() instanceof ScrapbookItem)) {
             return;
+        }
+        if (stack.get(AzureLib.AZ_ID.get()) == null) {
+            stack.set(AzureLib.AZ_ID.get(), UUID.randomUUID());
         }
         AzCommand.create(ScrapbookItemAnimator.CONTROLLER, animation, AzPlayBehaviors.PLAY_ONCE).sendForItem(player, stack);
     }
